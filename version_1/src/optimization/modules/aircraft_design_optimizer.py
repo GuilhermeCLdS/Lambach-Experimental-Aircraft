@@ -54,7 +54,8 @@ class AircraftDesignOptimizer:
 
 
         self.lift_aero = self.aero["L"]
-        self.total_drag = self.aero["D"]
+        #self.total_drag = self.aero["D"]
+        self.total_drag = aero_model.analyze_drag_version2(1.225, 1.789e-5,self.assumptions.velocity)
         self.drag_profile = self.aero["D_profile"]
         self.drag_induced = self.aero["D_induced"]
         self.moment_aero = self.aero["m_b"]
