@@ -73,6 +73,7 @@ class Assumptions():
         self.tc_pylon = 0.16                   # pylon thickness-to-chord
         self.tc_canard = 0.12                  # canard thickness-to-chord
         self.pylon_thick_min = 0.012           # [m]
+        self.canard_thick_min = 0.010          # NOT USED FIX
 
         # Engine parameters
         self.perf_file = DATA_DIR / "PER3_5x75E.dat"
