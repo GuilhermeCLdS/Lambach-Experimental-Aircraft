@@ -63,6 +63,9 @@ def run_design_optimization(assumptions=None, show=True,
             print(f"Mass converged after {k + 1} iteration(s).")
             break
 
+
+# This has to be checked. 
+# Atempts to resolve difference in CG from initial CG guess and Marcel's CG code.
         assumptions.aircraft_mass = ((1.0 - damping) * assumptions.aircraft_mass
                                      + damping * m_new)
     else:
