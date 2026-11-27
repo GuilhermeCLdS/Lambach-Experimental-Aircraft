@@ -34,6 +34,7 @@ class DesignVariables:
                 init_guess=-0.034907, lower_bound=-6 * np.pi / 180, upper_bound=8 * np.pi / 180,
             )
             self.canard_thick = self.canard_chord * assumptions.tc_canard
+            # canard_thick not used?
             self.l_c = opti.variable(init_guess=0.18, lower_bound=0.03, upper_bound=0.50)
         else:
             self.canard_len = 0.0
