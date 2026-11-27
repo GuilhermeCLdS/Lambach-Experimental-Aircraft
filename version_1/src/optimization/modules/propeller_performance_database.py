@@ -39,7 +39,7 @@ class PropellerPerformanceDatabase:
         extended = {rpm: extend_to_zero_thrust(valid_blocks[rpm]) for rpm in rpms}
 
         j_max = min(j[-1] for j, _, _ in extended.values())
-        j_max = onp.floor(j_max * 1000) / 1000
+        j_max = onp.floor(j_max * 1000) / 1000 #rounds to 3 decimals
         if j_max <= 0:
             raise ValueError(f"No positive advance-ratio range found in '{path}'.")
 

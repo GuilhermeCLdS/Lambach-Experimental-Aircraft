@@ -41,7 +41,7 @@ def run_design_optimization(assumptions=None, show=True,
     assumptions.aircraft_mass, repeat until the fixed point is reached."""
     assumptions = assumptions or Assumptions()
 
-    prop_db = PropellerPerformanceDatabase(
+    prop_db = PropellerPerformanceDatabase( #defines the propellors
         assumptions.perf_file,
         Parameters.AIR_DENSITY_SEA_LEVEL,
         assumptions.prop_dia,
@@ -51,7 +51,7 @@ def run_design_optimization(assumptions=None, show=True,
     optimizer = None
     for k in range(max_iter):
         optimizer = AircraftDesignOptimizer(assumptions, prop_db)  # fresh Opti each pass
-        optimizer.solve(verbose=False)
+        optimizer.solve(verbose=False) #optimizes with current cg condition
 
         m_new = optimizer.solved_mass_kg()
         delta = m_new - assumptions.aircraft_mass
@@ -59,7 +59,7 @@ def run_design_optimization(assumptions=None, show=True,
               f"m_fixed={assumptions.aircraft_mass:.4f} kg   "
               f"m_model={m_new:.4f} kg   Δ={delta:+.2e} kg")
 
-        if abs(delta) < tol_kg:
+        if abs(delta) < tol_kg: #if the mass hasn't moved a lot, stop
             print(f"Mass converged after {k + 1} iteration(s).")
             break
 
