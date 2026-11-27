@@ -22,7 +22,7 @@ class PropellerPerformanceDatabase:
         self.J_tab_max = float(self.J_grid[-1])
 
     @staticmethod
-    def _build_tables(path, rpm_lo):
+    def _build_tables(path, rpm_lo): #takes the propellor data file and buids the tables
         blocks = read_apc_performance_blocks(path)
         valid_blocks = {
             rpm: rows for rpm, rows in blocks.items()
