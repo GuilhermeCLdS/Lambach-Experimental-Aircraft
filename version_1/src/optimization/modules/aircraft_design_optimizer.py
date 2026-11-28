@@ -71,6 +71,10 @@ class AircraftDesignOptimizer:
         self.lift_prop, self.thrust_along_velocity = thrust_force_components(
             prop.thrust_tot, d.pylon_inc, self.op_point,
         )
+
+        #Update aircraft mass
+        self.aircraft_mass = self.solved_mass_kg()
+
         (self.moment_thrust,
          self.moment_thrust_diff,
          self.moment_thrust_incidence) = thrust_pitching_moment(
@@ -115,9 +119,15 @@ class AircraftDesignOptimizer:
         """asb.Airplane of the optimized design (e.g. for draw_three_view)."""
         return AircraftAerodynamics(self.solved_design(), self.assumptions.use_canards).build_airplane()
 
+    # def solved_mass_kg(self):
+    #     """Self-consistent aircraft mass at the solution, from the design's l_c / l_p."""
+    #     d = self.solved_design()               # l_c, l_p in metres
+    #     return MassProperties(d.l_c * 1000.0,
+    #                           d.l_p * 1000.0,
+    #                           self.assumptions).calculate_total_mass()
     def solved_mass_kg(self):
         """Self-consistent aircraft mass at the solution, from the design's l_c / l_p."""
-        d = self.solved_design()               # l_c, l_p in metres
-        return MassProperties(d.l_c * 1000.0,
-                              d.l_p * 1000.0,
+                   # l_c, l_p in metres
+        return MassProperties(self.design.l_c * 1000.0,
+                              self.design.l_p * 1000.0,
                               self.assumptions).calculate_total_mass()

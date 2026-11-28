@@ -19,6 +19,7 @@ def print_design_report(optimizer):
     print(f"Aerodynamic L/D:         {v(optimizer.lift_aero) / v(optimizer.total_drag):.3f}")
     print(f"Total L/D (incl. props): {v(optimizer.lift_tot) / v(optimizer.total_drag):.3f}")
 
+    print(f"Total Mass:              {v(optimizer.aircraft_mass):.3f} kg")
     print(f"Fuselage length:         {v(d.fuse_len) * 1000:.1f} mm")
     print(f"Fuselage diameter:       {v(d.fuse_dia) * 1000:.1f} mm")
     if asm.use_canards:

@@ -48,29 +48,29 @@ def run_design_optimization(assumptions=None, show=True,
         rpm_lo=assumptions.rpm_min,
     )
 
-    optimizer = None
-    for k in range(max_iter):
-        optimizer = AircraftDesignOptimizer(assumptions, prop_db)  # fresh Opti each pass
-        optimizer.solve(verbose=False) #optimizes with current cg condition
+    #optimizer = None
+    optimizer = AircraftDesignOptimizer(assumptions, prop_db)  # fresh Opti each pass
+    #for k in range(1):
+    optimizer.solve(verbose=False) #optimizes with current cg condition
 
-        m_new = optimizer.solved_mass_kg()
-        delta = m_new - assumptions.aircraft_mass
-        print(f"[mass iter {k:02d}]  "
-              f"m_fixed={assumptions.aircraft_mass:.4f} kg   "
-              f"m_model={m_new:.4f} kg   Δ={delta:+.2e} kg")
+        # m_new = optimizer.solved_mass_kg()
+        # delta = m_new - assumptions.aircraft_mass
+        # print(f"[mass iter {k:02d}]  "
+        #       f"m_fixed={assumptions.aircraft_mass:.4f} kg   "
+        #       f"m_model={m_new:.4f} kg   Δ={delta:+.2e} kg")
 
-        if abs(delta) < tol_kg: #if the mass hasn't moved a lot, stop
-            print(f"Mass converged after {k + 1} iteration(s).")
-            break
+        # if abs(delta) < tol_kg: #if the mass hasn't moved a lot, stop
+        #     print(f"Mass converged after {k + 1} iteration(s).")
+        #     break
 
 
 # This has to be checked. 
 # Atempts to resolve difference in CG from initial CG guess and Marcel's CG code.
-        assumptions.aircraft_mass = ((1.0 - damping) * assumptions.aircraft_mass
-                                     + damping * m_new)
-    else:
-        print(f"WARNING: mass did not converge in {max_iter} iterations "
-              f"(last |Δ| = {abs(delta):.2e} kg).")
+    #     assumptions.aircraft_mass = ((1.0 - damping) * assumptions.aircraft_mass
+    #                                  + damping * m_new)
+    # else:
+    #     print(f"WARNING: mass did not converge in {max_iter} iterations "
+    #           f"(last |Δ| = {abs(delta):.2e} kg).")
 
     print_design_report(optimizer)
     airplane = optimizer.build_solved_airplane()
