@@ -223,9 +223,9 @@ class AircraftAerodynamics:
         af2 = asb.Airfoil(AIRFOIL2)
 
         #Airfoil1 for canard airfoil2 for pylon
-        Aero_canard = af2.get_aero_from_neuralfoil(np.degrees(self.design.AOA), Re_canard, M, n_crit=9.0, xtr_upper=1.0, xtr_lower=1.0, model_size='xlarge', control_surfaces=None, include_360_deg_effects=True)
+        Aero_canard = af2.get_aero_from_neuralfoil(np.degrees(self.design.AOA), Re_canard, M, n_crit=9.0, xtr_upper=1.0, xtr_lower=1.0, model_size='medium', control_surfaces=None, include_360_deg_effects=True)
         #Assume turbulent flow for pylons (xtr = 0), alpha is different since the pylons are at 45 degrees with respect to the x axis
-        Aero_pylon =  af1.get_aero_from_neuralfoil(np.degrees(np.atan(np.sqrt(2)*(np.tan(self.design.AOA))/2)), Re_pylon, M, n_crit=9.0, xtr_upper=0.0, xtr_lower=0.0, model_size='xlarge', control_surfaces=None, include_360_deg_effects=True)
+        Aero_pylon =  af1.get_aero_from_neuralfoil(np.degrees(np.atan(np.sqrt(2)*(np.tan(self.design.AOA))/2)), Re_pylon, M, n_crit=9.0, xtr_upper=0.0, xtr_lower=0.0, model_size='large', control_surfaces=None, include_360_deg_effects=True)
         
         D_v_canard = 0.5*rho*(velocity**2)*self.design.canard_len*self.design.canard_chord*Aero_canard['CD']
         #Since there are 2 pylonds the drag is multiplied by 2

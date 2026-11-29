@@ -22,16 +22,16 @@ class DesignVariables:
         self.cyl_start = opti.variable(init_guess = 0.07, lower_bound = 0.03, upper_bound = 0.15)
 
         # Pylons
-        self.pylon_len = opti.variable(init_guess=0.08, lower_bound=0.05, upper_bound=0.20)
-        self.pylon_chord = opti.variable(init_guess=0.05, lower_bound=0.015, upper_bound=0.1)
+        self.pylon_len = opti.variable(init_guess=0.08, lower_bound=0.05, upper_bound=0.20,scale=0.01)
+        self.pylon_chord = opti.variable(init_guess=0.05, lower_bound=0.015, upper_bound=0.1,scale=0.01)
         self.pylon_thick = self.pylon_chord * assumptions.tc_pylon
 
         # Canards (variables only exist when canards are enabled)
         if assumptions.use_canards:
             self.canard_len = opti.variable(init_guess=0.1, lower_bound=0.07, upper_bound=0.20)
-            self.canard_chord = opti.variable(init_guess=0.06, lower_bound=0.06, upper_bound=0.20)
+            self.canard_chord = opti.variable(init_guess=0.06, lower_bound=0.06, upper_bound=0.20, scale=0.01)
             self.canard_inc = opti.variable(
-                init_guess=-0.034907, lower_bound=-6 * np.pi / 180, upper_bound=8 * np.pi / 180,
+                init_guess=-0.034907, lower_bound=-6 * np.pi / 180, upper_bound=8 * np.pi / 180, scale = 0.1
             )
             self.canard_thick = self.canard_chord * assumptions.tc_canard
             # canard_thick not used?
@@ -45,7 +45,7 @@ class DesignVariables:
 
         # Incidence
         self.pylon_inc = opti.variable(
-            init_guess=-0.007302, lower_bound=-10 * np.pi / 180, upper_bound=10 * np.pi / 180,
+            init_guess=-0.007302, lower_bound=-10 * np.pi / 180, upper_bound=10 * np.pi / 180, scale = 0.1
         )
 
         # Longitudinal stations

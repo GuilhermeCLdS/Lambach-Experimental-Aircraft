@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import time
 
 from src.global_parameters.global_parameters import Assumptions, Parameters
 from src.optimization.modules.aircraft_design_optimizer import AircraftDesignOptimizer
@@ -35,12 +36,11 @@ FIGURES_DIR = Path(__file__).resolve().parent / "figures"
 #     return optimizer
 
 
-def run_design_optimization(assumptions=None, show=True,
-                             max_iter=10, tol_kg=5e-4, damping=0.7):
+def run_design_optimization(assumptions=None, show=True):
     """Optimize with mass feedback: solve, read MassProperties output, update
     assumptions.aircraft_mass, repeat until the fixed point is reached."""
     assumptions = assumptions or Assumptions()
-
+    start = time.perf_counter()
     prop_db = PropellerPerformanceDatabase( #defines the propellors
         assumptions.perf_file,
         Parameters.AIR_DENSITY_SEA_LEVEL,
@@ -50,6 +50,8 @@ def run_design_optimization(assumptions=None, show=True,
 
     #optimizer = None
     optimizer = AircraftDesignOptimizer(assumptions, prop_db)  # fresh Opti each pass
+    elapsed1 = time.perf_counter()-start
+    print(f"Setup took: {elapsed1} s")
     #for k in range(1):
     optimizer.solve(verbose=False) #optimizes with current cg condition
 
@@ -80,8 +82,9 @@ def run_design_optimization(assumptions=None, show=True,
                 dpi=200, bbox_inches="tight")
     if show:
         plt.show()
+    elapsed2 = time.perf_counter()-start
+    print(f"Total time: {elapsed2} s")
     return optimizer
-
 
 def main():
     run_design_optimization()
