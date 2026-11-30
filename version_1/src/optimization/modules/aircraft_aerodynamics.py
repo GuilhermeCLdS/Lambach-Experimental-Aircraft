@@ -241,7 +241,7 @@ class AircraftAerodynamics:
         #Still does not take into account IF
         D_fuse = fuse_aero['D']
         return D_fuse
-    def prop_drag(self, rho, visc, velocity):
+    def prop_drag(self, rho, visc, velocity, rpm, n_blades):
         REPO_ROOT = Path(__file__).resolve().parents[4]
         blade, airfoil = _load_prop_data(
             REPO_ROOT / "docs" / "5x75E-PERF_geometry.txt",
@@ -250,13 +250,13 @@ class AircraftAerodynamics:
         )
         analysis = PropellerAnalysis(
             blade, airfoil,
-            velocity=velocity, rpm=3000, rho=rho, mu=visc,
-            n_blades=3,
+            velocity=velocity, rpm=rpm, rho=rho, mu=visc,
+            n_blades=n_blades,
             aoa_deg=np.degrees(self.design.AOA),   # see point 2
         )
         return analysis.run().D
 
-    def analyze_drag_version2(self, rho, visc, velocity):
+    def analyze_drag_version2(self, rho, visc, velocity, rpm_top, rpm_bot, n_blades):
         """Run VLM for the wings, neuralfoil for the airfoils used and then integrate 
         over the wings to get an approximate of the viscous drag. 
         The fuselage is completely ignored by VLM, its drag and the interference have to 
@@ -266,7 +266,8 @@ class AircraftAerodynamics:
         D_i = self.compute_induced_drag_wings(op_point)
         D_v = self.compute_viscous_drag_wings(rho, visc, velocity)
         D_f = self.compute_fuselage_drag(op_point)
-        D_p = 4*self.prop_drag(rho, visc, velocity)
+        D_p = 2*self.prop_drag(rho, visc, velocity, rpm_top, n_blades)
+        D_p = 2*self.prop_drag(rho, visc, velocity, rpm_bot, n_blades)
         IF_wings = 1.2#For both the wings and the pylons, approximated since this is not an exact computation of drag, only to know the general terms
         IF_fuselage = 1.06
         IF_propeller = 1.25 #IF for a nacelle in a wingtip, the spin of the propeller is not taken into account
