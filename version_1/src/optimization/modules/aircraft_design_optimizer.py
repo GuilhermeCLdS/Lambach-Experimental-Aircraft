@@ -54,10 +54,9 @@ class AircraftDesignOptimizer:
 
 
         self.lift_aero = self.aero["L"]
-        #self.total_drag = self.aero["D"]
-        self.total_drag = aero_model.analyze_drag_version2(1.225, 1.789e-5,self.assumptions.velocity, self.propulsion.rpm_top, self.propulsion.rpm_bottom, 3)
-        self.drag_induced = aero_model.compute_induced_drag_wings(self.op_point)
-        self.drag_profile = self.total_drag-self.drag_induced
+        self.total_drag = self.aero["D"]
+        self.drag_profile = self.aero["D_profile"]
+        self.drag_induced = self.aero["D_induced"]
         self.moment_aero = self.aero["m_b"]
         self.CLa = self.aero["CLa"]
         self.Cma = self.aero["Cma"]

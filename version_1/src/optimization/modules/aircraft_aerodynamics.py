@@ -8,7 +8,6 @@ from src.optimization.helpers.radius_from_ellipse import radius_from_ellipse
 from src.deprecated.propeller_drag import (BladeGeometry, XFoilPolar, AirfoilSection, PropellerAnalysis)
 from src.global_parameters.global_parameters import Parameters as para, Assumptions as ass
 from src.optimization.modules.design_variables import DesignVariables
-from functools import lru_cache
 
 N_FUSE_SECTIONS = 31
 AIRFOIL1 = "NACA2412"  # NACA 4412 is too thick for the pylon chord
@@ -21,10 +20,7 @@ N_MID = 6.0     # superellipse exponent at mid-fuselage (2 = ellipse, larger = b
 BLEND_POW = 2.0 # how quickly the boxiness ramps up (higher = stays elliptical longer)
 
 #canard_taper_ratio = 0.75  # tip chord / root chord
-@lru_cache(maxsize=None)
-def _load_prop_data(blade_path, inner_path, outer_path):
-    return (BladeGeometry(blade_path),
-            AirfoilSection(XFoilPolar(inner_path), XFoilPolar(outer_path), 0.2, 0.3))
+
 class AircraftAerodynamics:
     """Build the aircraft geometry and analyse it with one AeroBuildup run.
 
@@ -219,13 +215,10 @@ class AircraftAerodynamics:
         Re_canard = rho * velocity * self.design.canard_chord/visc
         Re_pylon = rho * velocity * self.design.pylon_chord/visc
         M = velocity/np.sqrt(1.4*287*288.15)
-        af1 = asb.Airfoil(AIRFOIL1)
-        af2 = asb.Airfoil(AIRFOIL2)
-
         #Airfoil1 for canard airfoil2 for pylon
-        Aero_canard = af2.get_aero_from_neuralfoil(np.degrees(self.design.AOA), Re_canard, M, n_crit=9.0, xtr_upper=1.0, xtr_lower=1.0, model_size='medium', control_surfaces=None, include_360_deg_effects=True)
+        Aero_canard = AIRFOIL1.get_aero_from_neuralfoil(np.degrees(self.design.AOA), Re_canard, M, n_crit=9.0, xtr_upper=1.0, xtr_lower=1.0, model_size='xlarge', control_surfaces=None, include_360_deg_effects=True)
         #Assume turbulent flow for pylons (xtr = 0), alpha is different since the pylons are at 45 degrees with respect to the x axis
-        Aero_pylon =  af1.get_aero_from_neuralfoil(np.degrees(np.atan(np.sqrt(2)*(np.tan(self.design.AOA))/2)), Re_pylon, M, n_crit=9.0, xtr_upper=0.0, xtr_lower=0.0, model_size='large', control_surfaces=None, include_360_deg_effects=True)
+        Aero_pylon =  AIRFOIL1.get_aero_from_neuralfoil(np.degrees(np.atan(np.sqrt(2)*(np.tan(self.design.AOA))/2)), Re_pylon, M, n_crit=9.0, xtr_upper=0.0, xtr_lower=0.0, model_size='xlarge', control_surfaces=None, include_360_deg_effects=True)
         
         D_v_canard = 0.5*rho*(velocity**2)*self.design.canard_len*self.design.canard_chord*Aero_canard['CD']
         #Since there are 2 pylonds the drag is multiplied by 2
@@ -240,23 +233,24 @@ class AircraftAerodynamics:
         fuse_aero = asb.AeroBuildup(airplane=fuse_airplane, op_point=op_point).run() 
         #Still does not take into account IF
         D_fuse = fuse_aero['D']
-        return D_fuse
-    def prop_drag(self, rho, visc, velocity, rpm, n_blades):
-        REPO_ROOT = Path(__file__).resolve().parents[4]
-        blade, airfoil = _load_prop_data(
-            REPO_ROOT / "docs" / "5x75E-PERF_geometry.txt",
-            REPO_ROOT / "docs" / "xf-naca4412-il-200000.txt",
-            REPO_ROOT / "docs" / "xf-e63-il-200000.txt",
-        )
-        analysis = PropellerAnalysis(
-            blade, airfoil,
-            velocity=velocity, rpm=rpm, rho=rho, mu=visc,
-            n_blades=n_blades,
-            aoa_deg=np.degrees(self.design.AOA),   # see point 2
-        )
-        return analysis.run().D
+    def prop_drag(self, rho, visc, velocity):
+         REPO_ROOT = Path(__file__).resolve().parents[5]
+         BLADE_PATH= REPO_ROOT / "docs" / '5x75E-PERF_geometry.txt'
+         INNER_AIRFOIL_PATH = REPO_ROOT / "docs" / 'xf-naca4412-il-200000.txt'
+         EXTERIOR_AIRFOIL_PATH = REPO_ROOT / "docs" / 'xf-e63-il-200000.txt'
+         #prop_drag is computed with the deprecated code
+         Blade = BladeGeometry(BLADE_PATH)
+         Airfoil_blade = AirfoilSection(INNER_AIRFOIL_PATH, EXTERIOR_AIRFOIL_PATH,
+                 0.2, 0.3)#transition points arbitrary
+         analysis = PropellerAnalysis(Blade, Airfoil_blade,
+                 velocity, 3000, rho, visc,
+                 3, self.aoa_deg)#Check number of blades and rpm
 
-    def analyze_drag_version2(self, rho, visc, velocity, rpm_top, rpm_bot, n_blades):
+         result = analysis.run()
+         total_drag = result.D
+         return total_drag
+
+    def analyze_version2(self, rho, visc, velocity):
         """Run VLM for the wings, neuralfoil for the airfoils used and then integrate 
         over the wings to get an approximate of the viscous drag. 
         The fuselage is completely ignored by VLM, its drag and the interference have to 
@@ -266,13 +260,10 @@ class AircraftAerodynamics:
         D_i = self.compute_induced_drag_wings(op_point)
         D_v = self.compute_viscous_drag_wings(rho, visc, velocity)
         D_f = self.compute_fuselage_drag(op_point)
-        D_p = 2*self.prop_drag(rho, visc, velocity, rpm_top, n_blades)
-        D_p = 2*self.prop_drag(rho, visc, velocity, rpm_bot, n_blades)
-        IF_wings = 1.2#For both the wings and the pylons, approximated since this is not an exact computation of drag, only to know the general terms
-        IF_fuselage = 1.06
-        IF_propeller = 1.25 #IF for a nacelle in a wingtip, the spin of the propeller is not taken into account
+        D_p = 4*self.prop_drag(op_point, rho, visc, velocity)
+
         #Drag still does not take into account interference between fuselage, propellers and wings
         #but it does take into account pressure drag due to interaction between wings and pylons
-        D = (D_i + D_v)*IF_wings + D_f*IF_fuselage + D_p*IF_propeller
+        D = D_i + D_v + D_f + D_p
         
         return D

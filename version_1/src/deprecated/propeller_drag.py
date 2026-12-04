@@ -1,9 +1,7 @@
 """Blade-element strip integration for a single propeller."""
 from dataclasses import dataclass
 
-import numpy as onp
-import aerosandbox.numpy as np
-import casadi as ca
+import numpy as np
 from scipy.interpolate import make_interp_spline
 
 INCH = 0.0254
@@ -18,12 +16,14 @@ class PropellerResult:
 
 
 class XFoilPolar:
-    def __init__(self, filename, cd_max=1.2):
+    """Parse an XFOIL polar file and expose CD(alpha) with stall extrapolation."""
+
+    def __init__(self, filename: str, cd_max: float = 1.2, n_dense: int = 100):
         self.cd_max = cd_max
         self.alphas, self.cds = self._parse(filename)
-        self.a0, self.a1 = float(self.alphas[0]), float(self.alphas[-1])
-        # grid must be strictly increasing (np.unique already guarantees this)
-        self._interp = ca.interpolant("cd", "bspline", [self.alphas], self.cds)
+        self._alpha_dense = np.linspace(self.alphas.min(), self.alphas.max(), n_dense)
+        spline = make_interp_spline(self.alphas, self.cds, k=3)
+        self._cd_dense = spline(self._alpha_dense)
 
     @staticmethod
     def _parse(filename: str) -> tuple[np.ndarray, np.ndarray]:
@@ -48,10 +48,13 @@ class XFoilPolar:
         alphas, idx = np.unique(alphas, return_index=True)
         return alphas, cds[idx]
 
-    def cd(self, alpha):
-        a_c = np.clip(alpha, self.alphas[0], self.alphas[-1])
-        cd_edge = np.interp(a_c, self.alphas, self.cds)   # drop the spline; see note
-        s2_e = np.sin(np.radians(a_c)) ** 2
+    def cd(self, alpha: float) -> float:
+        if self.alphas[0] <= alpha <= self.alphas[-1]:
+            return float(np.interp(alpha, self._alpha_dense, self._cd_dense))
+
+        edge = self.alphas[0] if alpha < self.alphas[0] else self.alphas[-1]
+        cd_edge = float(np.interp(edge, self._alpha_dense, self._cd_dense))
+        s2_e = np.sin(np.radians(edge)) ** 2
         s2 = np.sin(np.radians(alpha)) ** 2
         return cd_edge + (self.cd_max - cd_edge) * (s2 - s2_e) / (1 - s2_e)
 
@@ -114,27 +117,27 @@ class PropellerAnalysis:
         self.rho = rho
         self.mu = mu
         self.n_blades = n_blades
-        self.aoa = aoa_deg
+        self.aoa = np.radians(aoa_deg)
 
-    def run(self):
+    def run(self) -> PropellerResult:
         g = self.geom
         D = D_ax = Q = 0.0
-        alphas = []
+        alphas = np.empty(len(g.r))
 
         for i in range(len(g.r)):
-            v_rel = np.sqrt(self.velocity**2 + (self.omega * g.r[i])**2)
+            v_rel = np.sqrt(self.velocity ** 2 + (self.omega * g.r[i]) ** 2)
             s = g.c[i] * g.dr[i]
 
-            rel_alpha = np.arctan2(self.omega * g.r[i], self.velocity)   # numeric
-            phi_deg = 90.0 - np.degrees(rel_alpha)
-            alpha = g.twist[i] + self.aoa - phi_deg                  # symbolic
-            alphas.append(alpha)
+            rel_alpha = np.arctan2(self.omega * g.r[i], self.velocity)
+            phi = np.pi / 2.0 - rel_alpha
+            alpha = np.degrees(g.twist[i] * np.pi / 180.0 + self.aoa - phi)
+            alphas[i] = alpha
 
             cd = self.airfoil.cd(alpha, g.r[i] / g.span)
 
-            dD = 0.5 * self.rho * v_rel**2 * s * cd
+            dD = 0.5 * self.rho * v_rel ** 2 * s * cd
             D    += dD
             D_ax += dD * np.cos(rel_alpha)
             Q    += dD * g.r[i] * np.sin(rel_alpha)
 
-        return PropellerResult(D=D, D_axial=D_ax, Q=Q, alphas=ca.vertcat(*alphas))
+        return PropellerResult(D=D, D_axial=D_ax, Q=Q, alphas=alphas)
